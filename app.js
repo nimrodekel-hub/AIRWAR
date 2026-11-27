@@ -98,19 +98,19 @@ const CATALOG = {
   uav: {
     kind: 'threat', name: 'Attack UAV', short: 'UAV',
     speed: 18, altitude: 2, rcs: 0.1,
-    color: '#fbbf24', icon: '◆',
+    color: '#ffb020', icon: '◆',
     desc: 'Slow, low altitude, very low radar signature (stealthy)'
   },
   fighter: {
     kind: 'threat', name: 'Fighter Jet', short: 'FTR',
     speed: 40, altitude: 10, rcs: 1.0,
-    color: '#dc2626', icon: '▲',
+    color: '#ff4d4f', icon: '▲',
     desc: 'Fast, high altitude'
   },
   helicopter: {
     kind: 'threat', name: 'Attack Helicopter', short: 'HEL',
     speed: 22, altitude: 0.8, rcs: 0.7,
-    color: '#a855f7', icon: '✚',
+    color: '#ff7a45', icon: '✚',
     desc: 'Very low altitude, evades radars'
   }
 };
@@ -4219,6 +4219,7 @@ function bindCanvas() {
   canvas.addEventListener('mousemove', onMouseMove);
   canvas.addEventListener('mouseup', onMouseUp);
   canvas.addEventListener('mouseleave', () => {
+    state.mouseIn = false;
     tooltip.style.display = 'none';
     state.patrolDraft = null;
     if (state.patrolEdit) onMouseUp();
@@ -4406,6 +4407,7 @@ function onMouseDown(ev) {
 }
 
 function onMouseMove(ev) {
+  state.mouseIn = true;
   // Aiming a new patrol: the drag direction from the patrol point sets the
   // azimuth (a few pixels of jitter keep the default bearing)
   if (state.patrolDraft) {
@@ -5155,36 +5157,19 @@ function drawBackground() {
   // (The advanced world draws hostile-country territory instead.)
   if (WORLD.mode === 'classic') {
     // Red zone - diagonal hazard stripe
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 0, 380, WORLD_H);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(180, 20, 20, 0.07)';
+    ctx.fillStyle = 'rgba(160, 20, 24, 0.08)';
     ctx.fillRect(0, 0, 380, WORLD_H);
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.07)';
-    ctx.lineWidth = 18;
-    for (let i = -WORLD_H; i < 380 + WORLD_H; i += 36) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + WORLD_H, WORLD_H); ctx.stroke();
-    }
-    ctx.restore();
+    hatchClip(() => { ctx.beginPath(); ctx.rect(0, 0, 380, WORLD_H); }, 'rgba(255, 77, 79, 0.1)', 11);
 
     // Red zone border
     ctx.beginPath();
     ctx.moveTo(380, 0); ctx.lineTo(380, WORLD_H);
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.22)';
-    ctx.setLineDash([8, 6]);
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255, 77, 79, 0.55)';
+    ctx.lineWidth = px(1.4);
     ctx.stroke();
-    ctx.setLineDash([]);
 
-    // Red zone labels
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.52)';
-    ctx.font = 'bold 11px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('RED ZONE', 190, 18);
-    ctx.fillStyle = 'rgba(220, 38, 38, 0.3)';
-    ctx.font = '9px monospace';
-    ctx.fillText('THREAT ORIGIN', 190, 30);
+    withLetterSpacing('4px', () => tacText('HOSTILE', 190, 26, 'rgba(255, 120, 120, 0.62)', 17, { font: TAC.sans, bold: true, halo: 0 }));
+    withLetterSpacing('2px', () => tacText('THREAT ORIGIN', 190, 40, 'rgba(255, 77, 79, 0.7)', 9, { halo: 0 }));
   }
 
   // ── Cartographic furniture: compass rose, scale bar, area labels ──
@@ -5289,11 +5274,9 @@ function drawZoneAOR() {
   ctx.stroke();
   ctx.setLineDash([]);
   // Corner label
-  const fs = Math.max(9, 12 / state.viewport.scale);
-  ctx.font = `bold ${fs}px 'Rajdhani', sans-serif`;
-  ctx.textAlign = 'right';
-  ctx.fillStyle = 'rgba(134, 239, 172, 0.9)';
-  ctx.fillText('אזור אחריות', b.x1 - 4 / state.viewport.scale, b.y0 + fs + 2 / state.viewport.scale);
+  const fs = px(11);
+  withLetterSpacing('2px', () => tacText('AOR', b.x0 + px(6), b.y0 + fs + px(4),
+    'rgba(134, 239, 172, 0.85)', fs, { align: 'left', bold: true, font: TAC.sans }));
   ctx.restore();
 }
 
@@ -5304,36 +5287,22 @@ function drawNeighbors() {
     ctx.fillStyle = nb.hostile ? 'rgba(140, 26, 26, 0.15)' : 'rgba(96, 116, 102, 0.17)';
     ctx.fill();
 
-    if (nb.hostile) {
-      // Diagonal hazard stripes clipped to the hostile territory
-      ctx.save();
-      tracePoly(nb.poly);
-      ctx.clip();
-      ctx.strokeStyle = 'rgba(220, 38, 38, 0.06)';
-      ctx.lineWidth = 16;
-      for (let i = -800; i < 2000; i += 40) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 800, 800); ctx.stroke();
-      }
-      ctx.restore();
-    }
+    if (nb.hostile) hatchClip(() => tracePoly(nb.poly), 'rgba(255, 77, 79, 0.13)', 11);
 
     // Border
     tracePoly(nb.poly);
-    ctx.strokeStyle = nb.hostile ? 'rgba(220, 38, 38, 0.38)' : 'rgba(150, 168, 158, 0.26)';
-    ctx.setLineDash(nb.hostile ? [8, 6] : [3, 5]);
-    ctx.lineWidth = nb.hostile ? 1.4 : 1;
+    ctx.strokeStyle = nb.hostile ? 'rgba(255, 77, 79, 0.6)' : 'rgba(150, 168, 158, 0.3)';
+    ctx.setLineDash(nb.hostile ? [] : [3, 5]);
+    ctx.lineWidth = px(nb.hostile ? 1.4 : 1);
     ctx.stroke();
     ctx.setLineDash([]);
 
     // Name + status label (only on a country's primary ring)
     if (nb.showLabel === false) continue;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 19px serif';
-    ctx.fillStyle = nb.hostile ? 'rgba(248, 113, 113, 0.5)' : 'rgba(190, 205, 195, 0.34)';
-    ctx.fillText(nb.name, nb.labelX, nb.labelY);
-    ctx.font = '9px monospace';
-    ctx.fillStyle = nb.hostile ? 'rgba(220, 38, 38, 0.55)' : 'rgba(160, 178, 168, 0.3)';
-    ctx.fillText(nb.hostile ? '⚠ HOSTILE — THREAT ORIGIN' : 'NEUTRAL', nb.labelX, nb.labelY + 14);
+    withLetterSpacing('2.5px', () => tacText(nb.name.toUpperCase(), nb.labelX, nb.labelY,
+      nb.hostile ? 'rgba(255, 120, 120, 0.62)' : 'rgba(190, 210, 200, 0.42)', 15, { font: TAC.sans, bold: true, halo: 0 }));
+    withLetterSpacing('1.5px', () => tacText(nb.hostile ? 'HOSTILE' : 'NEUTRAL', nb.labelX, nb.labelY + 13,
+      nb.hostile ? 'rgba(255, 77, 79, 0.7)' : 'rgba(160, 178, 168, 0.4)', 9, { halo: 0 }));
   }
 }
 
@@ -5409,14 +5378,14 @@ function drawCountry() {
 
   // Outer glow border
   tracePoly(land);
-  ctx.strokeStyle = 'rgba(60, 140, 90, 0.14)';
-  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(98, 200, 255, 0.12)';
+  ctx.lineWidth = px(5);
   ctx.stroke();
 
   // Main border
   tracePoly(land);
-  ctx.strokeStyle = 'rgba(70, 165, 115, 0.52)';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(140, 220, 255, 0.7)';
+  ctx.lineWidth = px(1.5);
   ctx.stroke();
 
   // Attack-challenge origin highlight: classic — the home border glows red
@@ -5441,96 +5410,155 @@ function drawCountry() {
   // Country name
   const nameX = advanced ? WORLD.center.x : 720;
   const nameY = advanced ? WORLD.center.y - WORLD.R0 * 0.52 : 162;
-  ctx.fillStyle = 'rgba(160, 220, 180, 0.26)';
-  ctx.font = 'bold 27px serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(WORLD.mode === 'real' ? (WORLD.homeName || 'ISRAEL') : 'Republic of Taliaria', nameX, nameY);
-  ctx.font = '10px monospace';
-  ctx.fillStyle = 'rgba(110, 185, 140, 0.32)';
-  ctx.fillText('AIR DEFENSE COMMAND', nameX, nameY + 14);
+  const homeName = WORLD.mode === 'real' ? (WORLD.homeName || 'ISRAEL') : 'TALIARIA';
+  withLetterSpacing('7px', () => tacText(homeName.toUpperCase(), nameX, nameY, 'rgba(200, 235, 255, 0.3)', 24, { font: TAC.sans, bold: true, halo: 0 }));
+  withLetterSpacing('3px', () => tacText('AIR DEFENSE COMMAND', nameX, nameY + 15, 'rgba(98, 200, 255, 0.36)', 9, { halo: 0 }));
 }
 
 // The terrain body itself is rendered by the hypsometric overlay
 // (TERRAIN_CANVAS, see buildTerrainOverlay). Here we only annotate the
 // summits: a small triangle marker + the true elevation of each peak.
 function drawMountains() {
-  ctx.textAlign = 'center';
+  // Cartographic spot heights: constant screen size, subdued so they
+  // never compete with tracks and unit symbols.
+  const s = px(window.MOBILE_MODE ? 1.15 : 1);
   for (const p of PEAK_LABELS) {
     if (p.alt < 0.4) continue;
-    // Summit triangle
     ctx.beginPath();
-    ctx.moveTo(p.x, p.y - 4);
-    ctx.lineTo(p.x - 3.6, p.y + 2.6);
-    ctx.lineTo(p.x + 3.6, p.y + 2.6);
+    ctx.moveTo(p.x, p.y - 4 * s);
+    ctx.lineTo(p.x - 3.5 * s, p.y + 2.5 * s);
+    ctx.lineTo(p.x + 3.5 * s, p.y + 2.5 * s);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(20, 14, 10, 0.85)';
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.7)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 250, 238, 0.9)';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(225, 215, 190, 0.7)';
+    ctx.lineWidth = px(1);
     ctx.stroke();
-    // Elevation label (metres), with a soft shadow for readability
-    const txt = `${Math.round(p.alt * 1000)}m`;
-    ctx.font = 'bold 10px "Share Tech Mono", monospace';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.fillText(txt, p.x + 1, p.y - 8);
-    ctx.fillStyle = 'rgba(255, 250, 238, 0.95)';
-    ctx.fillText(txt, p.x, p.y - 9);
+    tacText(`${Math.round(p.alt * 1000)}`, p.x + 6 * s, p.y + 3 * s,
+      'rgba(225, 215, 190, 0.75)', 9 * s, { align: 'left', halo: 2.5 * s });
   }
 }
 
+// ── C2 display language ───────────────────────────────────────────────
+// One palette and one text style for everything drawn on the tactical
+// picture: friendly = cyan-blue frames, hostile = red diamonds (MIL-STD-
+// 2525 affiliation), defended assets = white/amber designator brackets,
+// all data in monospace with a dark halo so it reads over any terrain.
+const TAC = {
+  friend: '#62c8ff',
+  hostile: '#ff4d4f',
+  asset: '#e6f0fa',
+  assetHi: '#ffcc4d',
+  ink: '#d9ecfb',
+  dim: 'rgba(170, 205, 230, 0.62)',
+  halo: 'rgba(3, 8, 15, 0.9)',
+  frameFill: 'rgba(6, 16, 28, 0.92)',
+  mono: '"Share Tech Mono", ui-monospace, monospace',
+  sans: 'Rajdhani, "Segoe UI", sans-serif'
+};
+
+// World units for a constant on-screen size in pixels
+function px(v) { return v / (state.viewport.scale || 1); }
+
+function tacText(txt, x, y, color, size, opts = {}) {
+  ctx.font = `${opts.bold ? '700 ' : ''}${size}px ${opts.font || TAC.mono}`;
+  ctx.textAlign = opts.align || 'center';
+  ctx.textBaseline = opts.base || 'alphabetic';
+  ctx.lineJoin = 'round';
+  const halo = opts.halo != null ? opts.halo : size * 0.32;
+  if (halo > 0) {
+    ctx.lineWidth = halo;
+    ctx.strokeStyle = opts.haloColor || TAC.halo;
+    ctx.strokeText(txt, x, y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(txt, x, y);
+  ctx.textBaseline = 'alphabetic';
+}
+
+function withLetterSpacing(spacing, fn) {
+  const has = 'letterSpacing' in ctx;
+  const prev = has ? ctx.letterSpacing : null;
+  if (has) ctx.letterSpacing = spacing;
+  fn();
+  if (has) ctx.letterSpacing = prev || '0px';
+}
+
+// Thin diagonal hatch, the cartographic convention for a restricted area
+function hatchClip(traceFn, color, gap) {
+  ctx.save();
+  traceFn();
+  ctx.clip();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let i = -800; i < 2000; i += gap) { ctx.moveTo(i, 0); ctx.lineTo(i + 800, 800); }
+  ctx.stroke();
+  ctx.restore();
+}
+
+// ── Defended assets: designator brackets + asset glyph + name ──
 function drawTargets() {
-  ctx.textAlign = 'center';
   const targetingPhase = state.mode === 'placing' && state.placeStep === 'target';
-  const zc = iconZoomComp();
+  const zc = iconZoomComp(), lS = labelScale();
   for (const t of TARGETS) {
     ctx.save();
-    ctx.translate(t.x, t.y); ctx.scale(zc, zc); ctx.translate(-t.x, -t.y);
-    // Bold prominence ring (always visible) so targets aren't lost behind battery icons
-    const radial = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, 22);
-    radial.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
-    radial.addColorStop(1, 'rgba(251, 191, 36, 0)');
-    ctx.fillStyle = radial;
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, 18, 0, Math.PI * 2);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+    ctx.translate(t.x, t.y); ctx.scale(zc, zc);
+    const col = t.capital ? TAC.assetHi : TAC.asset;
+    const b = t.capital ? 13 : 10, k = t.capital ? 5 : 4;
 
-    // Targeting halo for attack-challenge target-pick step
     if (targetingPhase) {
-      const phase = (Date.now() / 1000) * 5 + t.x * 0.01;
+      const ph = (Date.now() / 1000) * 5 + t.x * 0.01;
       ctx.beginPath();
-      ctx.arc(t.x, t.y, 22 + Math.sin(phase) * 3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.18)';
+      ctx.arc(0, 0, b + 8 + Math.sin(ph) * 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 77, 79, 0.14)';
       ctx.fill();
-      ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = TAC.hostile;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
+    // Contrast pad so the glyph reads over bright terrain
     ctx.beginPath();
-    ctx.fillStyle = t.capital ? '#fbbf24' : t.airbase ? '#a78bfa' : '#fcd34d';
-    ctx.strokeStyle = '#0a0e14';
-    ctx.lineWidth = 2;
+    ctx.arc(0, 0, b * 0.72, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3, 8, 15, 0.45)';
+    ctx.fill();
+
+    // Corner brackets — the designator box of a defended asset
+    ctx.strokeStyle = TAC.halo;
+    ctx.lineWidth = 3.2;
+    const brackets = () => {
+      ctx.beginPath();
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(sx * b, sy * (b - k)); ctx.lineTo(sx * b, sy * b); ctx.lineTo(sx * (b - k), sy * b);
+      }
+    };
+    brackets(); ctx.stroke();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.4;
+    brackets(); ctx.stroke();
+
+    // Asset glyph
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = TAC.halo;
+    ctx.fillStyle = col;
     if (t.capital) {
-      drawStar(t.x, t.y, 9, 5);
+      drawStar(0, 0, 6, 5);
       ctx.fill(); ctx.stroke();
     } else if (t.airbase) {
-      ctx.rect(t.x - 7, t.y - 7, 14, 14);
-      ctx.fill(); ctx.stroke();
+      ctx.save();
+      ctx.rotate(-Math.PI / 6);
+      ctx.fillRect(-6.5, -1.8, 13, 3.6);
+      ctx.strokeRect(-6.5, -1.8, 13, 3.6);
+      ctx.restore();
     } else {
-      ctx.arc(t.x, t.y, 6, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
       ctx.fill(); ctx.stroke();
     }
-    ctx.fillStyle = '#fde68a';
-    const tlS = labelScale();
-    ctx.font = `bold ${Math.round(11 * tlS)}px monospace`;
-    ctx.fillText(t.name, t.x, t.y - 14 * tlS);
+
+    tacText(t.name, 0, -b - 5 * lS, col, Math.round((t.capital ? 11.5 : 10.5) * lS), { bold: true });
     ctx.restore();
   }
 }
@@ -5546,269 +5574,203 @@ function drawStar(cx, cy, r, points) {
   ctx.closePath();
 }
 
+// ── Coverage: engagement envelopes and radar search volumes ──
 function drawCoverage() {
   if (intelHidden() && state.challengeMode === 'attack-challenge') return;
   const now = Date.now() / 1000;
+  const lS = Math.min(labelScale(), 1.2);
   for (const d of state.defenses) {
     const c = CATALOG[d.key];
     if (c.kind === 'radar') {
-      // NO fill — the detection area must stay fully see-through so
-      // terrain, threats and other coverages remain readable through it.
-
-      // Faint concentric range rings (PPI scope geometry, very subtle)
-      ctx.strokeStyle = c.color + '14';
-      ctx.lineWidth = 0.6;
-      for (let f = 0.25; f < 1; f += 0.25) {
-        ctx.beginPath(); ctx.arc(d.x, d.y, c.detection * f, 0, Math.PI * 2); ctx.stroke();
-      }
-      // Faint cross-hairs through centre
+      const R = c.detection;
+      // Range rings + crosshair, barely there (PPI scope geometry)
+      ctx.strokeStyle = c.color + '16';
+      ctx.lineWidth = px(1);
       ctx.beginPath();
-      ctx.moveTo(d.x - c.detection, d.y); ctx.lineTo(d.x + c.detection, d.y);
-      ctx.moveTo(d.x, d.y - c.detection); ctx.lineTo(d.x, d.y + c.detection);
-      ctx.strokeStyle = c.color + '10';
+      for (let f = 0.25; f < 1; f += 0.25) { ctx.moveTo(d.x + R * f, d.y); ctx.arc(d.x, d.y, R * f, 0, Math.PI * 2); }
+      ctx.moveTo(d.x - R, d.y); ctx.lineTo(d.x + R, d.y);
+      ctx.moveTo(d.x, d.y - R); ctx.lineTo(d.x, d.y + R);
       ctx.stroke();
 
-      // Outer perimeter (dashed)
+      // Perimeter
       ctx.beginPath();
-      ctx.arc(d.x, d.y, c.detection, 0, Math.PI * 2);
-      ctx.strokeStyle = c.color + '60';
-      ctx.setLineDash([5, 8]);
-      ctx.lineWidth = 1;
+      ctx.arc(d.x, d.y, R, 0, Math.PI * 2);
+      ctx.strokeStyle = c.color + '70';
+      ctx.setLineDash([px(6), px(6)]);
+      ctx.lineWidth = px(1.1);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Rotating sweep line — single bright leading edge
-      const sweepAng = (now * 0.32 + d.x * 0.009) * Math.PI * 2;
+      // Rotating beam with a fading afterglow
+      const sweep = (now * 0.32 + d.x * 0.009) * Math.PI * 2;
+      const tail = 0.55;
+      if (ctx.createConicGradient) {
+        const g = ctx.createConicGradient(sweep - tail, d.x, d.y);
+        g.addColorStop(0, c.color + '00');
+        g.addColorStop(tail / (Math.PI * 2), c.color + '30');
+        g.addColorStop(tail / (Math.PI * 2) + 0.0001, c.color + '00');
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.arc(d.x, d.y, R, sweep - tail, sweep);
+        ctx.closePath();
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.moveTo(d.x, d.y);
-      ctx.lineTo(d.x + Math.cos(sweepAng) * c.detection, d.y + Math.sin(sweepAng) * c.detection);
-      ctx.strokeStyle = c.color + 'b0';
-      ctx.lineWidth = 1.2;
+      ctx.lineTo(d.x + Math.cos(sweep) * R, d.y + Math.sin(sweep) * R);
+      ctx.strokeStyle = c.color + 'c0';
+      ctx.lineWidth = px(1.2);
       ctx.stroke();
 
+      tacText(`${c.short} ${c.detection}`, d.x, d.y - R - px(5), c.color + 'cc', px(9 * lS));
     } else if (c.kind === 'battery') {
-      // Engagement zone — gradient fill. Kept very light so that
-      // overlapping batteries don't stack into an opaque wash that
-      // hides the underlying terrain/geography.
-      const eGrad = ctx.createRadialGradient(d.x, d.y, c.minRange, d.x, d.y, c.maxRange);
-      eGrad.addColorStop(0,   c.color + '0d');
-      eGrad.addColorStop(0.7, c.color + '07');
-      eGrad.addColorStop(1,   c.color + '02');
+      const R = c.maxRange;
+      // Very light fill: overlapping envelopes must never wash out the map
       ctx.beginPath();
-      ctx.arc(d.x, d.y, c.maxRange, 0, Math.PI * 2);
-      ctx.fillStyle = eGrad;
+      ctx.arc(d.x, d.y, R, 0, Math.PI * 2);
+      ctx.fillStyle = c.color + '0b';
       ctx.fill();
-
-      // Mid-range reference ring
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, c.maxRange * 0.5, 0, Math.PI * 2);
-      ctx.strokeStyle = c.color + '20';
-      ctx.lineWidth = 0.7;
+      ctx.strokeStyle = c.color + 'c8';
+      ctx.lineWidth = px(1.3);
       ctx.stroke();
 
-      // Outer engagement perimeter
+      // 30° graduation ticks pointing inward, longer on the cardinals
+      ctx.strokeStyle = c.color + 'a0';
+      ctx.lineWidth = px(1);
       ctx.beginPath();
-      ctx.arc(d.x, d.y, c.maxRange, 0, Math.PI * 2);
-      ctx.strokeStyle = c.color + 'b8';
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-
-      // Cardinal range ticks on the perimeter (range-scale cue)
-      ctx.strokeStyle = c.color + '8a';
-      ctx.lineWidth = 1.1;
-      for (let k = 0; k < 4; k++) {
-        const a = k * Math.PI / 2;
+      for (let k = 0; k < 12; k++) {
+        const a = k * Math.PI / 6, len = px(k % 3 === 0 ? 7 : 3.5);
         const ca = Math.cos(a), sa = Math.sin(a);
-        ctx.beginPath();
-        ctx.moveTo(d.x + ca * (c.maxRange - 5), d.y + sa * (c.maxRange - 5));
-        ctx.lineTo(d.x + ca * (c.maxRange + 4), d.y + sa * (c.maxRange + 4));
-        ctx.stroke();
+        ctx.moveTo(d.x + ca * R, d.y + sa * R);
+        ctx.lineTo(d.x + ca * (R - len), d.y + sa * (R - len));
       }
+      ctx.stroke();
 
-      // Inner dead-zone (minimum range)
+      // Minimum-range dead zone
       if (c.minRange > 5) {
         ctx.beginPath();
         ctx.arc(d.x, d.y, c.minRange, 0, Math.PI * 2);
-        ctx.strokeStyle = c.color + '55';
-        ctx.setLineDash([3, 3]);
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = c.color + '70';
+        ctx.setLineDash([px(3), px(3)]);
+        ctx.lineWidth = px(1);
         ctx.stroke();
         ctx.setLineDash([]);
       }
+
+      // Envelope label sitting on the ring's top
+      tacText(`${c.short} ${c.maxRange}`, d.x, d.y - R - px(4), c.color, px(9 * lS), { bold: true });
     }
+  }
+}
+
+// ── Friendly units: MIL-STD-2525 friendly frame + function glyph + status ──
+function drawUnitFrame(c, depleted) {
+  const w = 15, h = 11;
+  ctx.beginPath();
+  ctx.rect(-w, -h, w * 2, h * 2);
+  ctx.fillStyle = TAC.frameFill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = depleted ? 'rgba(150, 165, 180, 0.8)' : TAC.friend;
+  if (depleted) ctx.setLineDash([3, 2]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // System identification tab (left edge)
+  ctx.fillStyle = c.color;
+  ctx.fillRect(-w + 1, -h + 1, 2.5, h * 2 - 2);
+
+  ctx.strokeStyle = c.color;
+  ctx.lineWidth = 1.3;
+  if (c.kind === 'battery') {
+    // Air-defense function: dome across the bottom of the frame
+    ctx.beginPath();
+    ctx.arc(1.5, h - 0.6, 8.5, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = `700 8px ${TAC.mono}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = TAC.ink;
+    ctx.fillText(c.short, 1.5, -5);
+    ctx.textBaseline = 'alphabetic';
+  } else {
+    // Radar function: emitter + three wavefronts
+    ctx.beginPath(); ctx.arc(-5, 4, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = c.color; ctx.fill();
+    ctx.beginPath();
+    for (const r of [4.5, 8, 11.5]) { ctx.moveTo(-5 + r * Math.cos(-1.1), 4 + r * Math.sin(-1.1)); ctx.arc(-5, 4, r, -1.1, -0.15); }
+    ctx.stroke();
   }
 }
 
 function drawDefenses() {
   if (intelHidden() && state.challengeMode === 'attack-challenge') return;
+  const lS = labelScale();
   for (let i = 0; i < state.defenses.length; i++) {
     const d = state.defenses[i];
-    // When scrubbing, read ammo/prepareTarget/prepareUntil from the snapshot
-    // snapshot entry (set via _scrubDef by draw()).  Fall back to live `d`
-    // when not scrubbing so normal render is unchanged.
     const sd = (_scrubDef && i < _scrubDef.length) ? _scrubDef[i] : d;
     const c = CATALOG[d.key];
     const depleted = c.kind === 'battery' && sd.ammo <= 0;
     const zc = iconZoomComp();
-    ctx.save();
-    ctx.translate(d.x, d.y); ctx.scale(zc, zc); ctx.translate(-d.x, -d.y);
 
-    // Reaction-time preparation indicator: prominent filling ring around the battery
-    if (sd.prepareTarget != null && state.simElapsed < sd.prepareUntil) {
-      const progress = 1 - (sd.prepareUntil - state.simElapsed) / c.reactionTime;
-      // Detect "extended" mode: target currently outside this battery's range
+    // Reaction time: pairing line to the track + progress ring
+    const preparing = sd.prepareTarget != null && state.simElapsed < sd.prepareUntil;
+    let rtCol = null, progress = 0;
+    if (preparing) {
+      progress = 1 - (sd.prepareUntil - state.simElapsed) / c.reactionTime;
       const tgt = state.threats.find(x => x.id === sd.prepareTarget);
       const extended = tgt && Math.hypot(tgt.x - d.x, tgt.y - d.y) > c.maxRange;
-      const haloCol = extended ? '#06b6d4' : '#fbbf24';
-
-      const RING_R = 26;
-
-      // Background full ring (shows where the progress will fill)
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, RING_R, 0, Math.PI * 2);
-      ctx.strokeStyle = haloCol + '30';
-      ctx.lineWidth = 5;
-      ctx.stroke();
-
-      // Filling progress arc
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, RING_R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
-      ctx.strokeStyle = haloCol;
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.lineCap = 'butt';
-
-      // Pulsing outer halo
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, RING_R + 6 + Math.sin(state.simElapsed * 8) * 2, 0, Math.PI * 2);
-      ctx.strokeStyle = haloCol + '66';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      // Countdown label above the battery
-      const remaining = (sd.prepareUntil - state.simElapsed).toFixed(1);
-      ctx.font = 'bold 11px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const txt = `RT ${remaining}s`;
-      const tw = ctx.measureText(txt).width;
-      ctx.fillStyle = 'rgba(8, 12, 22, 0.92)';
-      ctx.fillRect(d.x - tw/2 - 4, d.y - RING_R - 16, tw + 8, 14);
-      ctx.fillStyle = haloCol;
-      ctx.fillText(txt, d.x, d.y - RING_R - 9);
-      ctx.textBaseline = 'alphabetic';
-
-      // Dashed line battery → tracked threat when in extended mode
-      if (extended && tgt) {
+      rtCol = extended ? TAC.friend : TAC.assetHi;
+      if (tgt) {
         ctx.beginPath();
         ctx.moveTo(d.x, d.y);
         ctx.lineTo(tgt.x, tgt.y);
-        ctx.strokeStyle = 'rgba(6, 182, 212, 0.5)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = rtCol + '99';
+        ctx.lineWidth = px(1.2);
+        ctx.setLineDash([px(5), px(4)]);
         ctx.stroke();
         ctx.setLineDash([]);
       }
     }
 
     ctx.save();
-    if (depleted) ctx.globalAlpha = 0.35;
-    ctx.translate(d.x, d.y);
+    ctx.translate(d.x, d.y); ctx.scale(zc, zc);
 
-    if (c.kind === 'radar') {
-      // Drop shadow
-      ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 6; ctx.shadowOffsetX = 1; ctx.shadowOffsetY = 2;
-      // Outer ring
-      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2);
-      ctx.fillStyle = c.color + '22'; ctx.fill();
-      ctx.strokeStyle = c.color; ctx.lineWidth = 1.5; ctx.stroke();
-      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
-      // Inner ring
-      ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2);
-      ctx.strokeStyle = c.color + 'cc'; ctx.lineWidth = 1; ctx.stroke();
-      // Crosshair
-      ctx.strokeStyle = c.color + 'aa'; ctx.lineWidth = 0.8;
-      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 11); ctx.stroke();
-      // Center dot
-      ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = c.color; ctx.fill();
-    } else {
-      // Friendly air-defense equipment — rectangle affiliation frame
-      // (MIL-STD-2525 friendly), in the system's identifying colour.
-      const fr = 12;
-      ctx.shadowColor = c.color; ctx.shadowBlur = depleted ? 0 : 8;
-      milFriendlyFrame(fr);
-      // Gradient fill (lit from top)
-      const rgGrad = ctx.createLinearGradient(0, -fr, 0, fr);
-      rgGrad.addColorStop(0, c.color + 'dd');
-      rgGrad.addColorStop(1, c.color + '88');
-      ctx.fillStyle = rgGrad; ctx.fill();
-      ctx.shadowBlur = 0;
-      milFriendlyFrame(fr);
-      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1.8; ctx.stroke();
-      // Inner highlight outline
-      milFriendlyFrame(fr - 3);
-      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 0.8; ctx.stroke();
-      // Abbreviation label
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.font = `bold ${Math.round(8 * labelScale())}px monospace`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(c.short, 0, 0.5);
+    if (preparing) {
+      const RR = 20;
+      ctx.beginPath(); ctx.arc(0, 0, RR, 0, Math.PI * 2);
+      ctx.strokeStyle = rtCol + '33'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, RR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * progress);
+      ctx.strokeStyle = rtCol; ctx.lineWidth = 2.5; ctx.stroke();
+      tacText(`RT ${(sd.prepareUntil - state.simElapsed).toFixed(1)}`, 0, -RR - 4, rtCol, Math.round(9.5 * lS), { bold: true });
     }
+
+    ctx.save();
+    if (depleted) ctx.globalAlpha = 0.55;
+    drawUnitFrame(c, depleted);
     ctx.restore();
 
-    const dlS = labelScale();
-
-    // Identifier label below — radars only (batteries already show the
-    // abbreviation inside the frame, so a second copy would be redundant).
     if (c.kind === 'radar') {
-      ctx.fillStyle = depleted ? 'rgba(126,145,168,0.7)' : 'rgba(198,214,230,0.85)';
-      ctx.font = `${Math.round(9 * dlS)}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillText(c.short, d.x, d.y + 26 * dlS);
-    }
-
-    // Ammo counter pill (only for batteries)
-    if (c.kind === 'battery') {
+      tacText(c.short, 0, 23 * lS, TAC.dim, Math.round(9 * lS));
+    } else {
+      // Magazine: one cell per round (grouped when the battery holds many)
       const maxAmmo = d.initialAmmo || c.ammo;
-      const txt = depleted ? 'EMPTY' : `▮ ${sd.ammo}/${maxAmmo}`;
-      let bgColor, fgColor;
-      if (depleted)                        { bgColor = '#6b1e2a'; fgColor = '#fca5a5'; }
-      else if (sd.ammo / maxAmmo > 0.5)    { bgColor = '#1e6b3e'; fgColor = '#86efac'; }
-      else if (sd.ammo / maxAmmo > 0.25)   { bgColor = '#8a5a1c'; fgColor = '#fcd34d'; }
-      else                                 { bgColor = '#9c2d3e'; fgColor = '#fca5a5'; }
-
-      ctx.font = `bold ${Math.round(11 * dlS)}px ui-monospace, monospace`;
-      const tw = ctx.measureText(txt).width;
-      const padX = 6 * dlS, padY = 2 * dlS;
-      const bx = d.x - tw/2 - padX;
-      const by = d.y + 22 + 8 * dlS;   // pill sits just below the icon; total gap grows with label scale
-      const bw = tw + padX*2;
-      const bh = 14 * dlS + padY;
-      ctx.fillStyle = bgColor;
-      ctx.strokeStyle = fgColor;
-      ctx.lineWidth = 1.5;
-      if (ctx.roundRect) {
-        ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.fillRect(bx, by, bw, bh);
-        ctx.strokeRect(bx, by, bw, bh);
+      const ratio = maxAmmo ? sd.ammo / maxAmmo : 0;
+      const n = Math.min(maxAmmo, 12);
+      const full = sd.ammo > 0 ? Math.max(1, Math.round(ratio * n)) : 0;
+      const col = depleted ? '#f87171' : ratio > 0.5 ? '#4ade80' : ratio > 0.25 ? '#fbbf24' : '#f87171';
+      const W2 = 30, gap = 1, cw = (W2 - gap * (n - 1)) / n, y0 = 13.5;
+      for (let k = 0; k < n; k++) {
+        ctx.fillStyle = k < full ? col : 'rgba(120, 140, 160, 0.28)';
+        ctx.fillRect(-15 + k * (cw + gap), y0, cw, 3.2);
       }
-      ctx.fillStyle = fgColor;
-      ctx.textBaseline = 'middle';
-      ctx.fillText(txt, d.x, by + bh/2);
-      ctx.textBaseline = 'alphabetic';
+      tacText(depleted ? 'EMPTY' : `${sd.ammo}/${maxAmmo}`, 0, y0 + 4 + 10 * lS, col, Math.round(9.5 * lS), { bold: true });
     }
     ctx.restore();
   }
 }
 
-// Threat paths render onto an offscreen layer at full opacity which is
-// then composited at a fixed alpha — so 25 overlapping paths from one
-// front read as clean individual lines instead of stacking into an
-// opaque blanket over the map.
+// Planned tracks: thin dotted lines on an offscreen layer composited at a
+// fixed alpha, so 25 overlapping paths stay individual lines.
 let _pathLayer = null;
 function drawThreatPaths() {
   if (intelHidden() && state.challengeMode === 'defense-challenge') return;
@@ -5823,146 +5785,103 @@ function drawThreatPaths() {
   pc.clearRect(0, 0, 2400, 1600);
   pc.save();
   pc.scale(2, 2);
+  pc.lineWidth = 1;
+  pc.setLineDash([2, 5]);
+  pc.lineCap = 'round';
   for (const t of state.threats) {
     if (t.status === 'destroyed') continue;
-    const c = CATALOG[t.key];
     pc.beginPath();
-    pc.moveTo(t.sx, t.sy);
+    // Live: only the leg still ahead of the aircraft
+    if (live && t.status === 'inflight') pc.moveTo(t.x, t.y); else pc.moveTo(t.sx, t.sy);
     pc.lineTo(t.tx, t.ty);
-    pc.strokeStyle = c.color;
-    pc.setLineDash([5, 5]);
-    pc.lineWidth = 1.2;
+    pc.strokeStyle = CATALOG[t.key].color;
     pc.stroke();
-    pc.setLineDash([]);
-    // In flight: short bright heading vector ahead of the aircraft
-    if (live && t.status === 'inflight') {
-      const dx = t.tx - t.x, dy = t.ty - t.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const seg = Math.min(len, 46);
-      pc.beginPath();
-      pc.moveTo(t.x, t.y);
-      pc.lineTo(t.x + dx / len * seg, t.y + dy / len * seg);
-      pc.strokeStyle = c.color;
-      pc.setLineDash([3, 4]);
-      pc.lineWidth = 1.6;
-      pc.stroke();
-      pc.setLineDash([]);
-    }
   }
   pc.restore();
   ctx.save();
-  ctx.globalAlpha = live ? 0.32 : 0.55;
+  ctx.globalAlpha = live ? 0.4 : 0.6;
   ctx.drawImage(_pathLayer, 0, 0, 1200, 800);
   ctx.restore();
 }
 
+// ── Hostile air tracks: diamond frame + type letter, velocity leader,
+// track history and a data block (track number / altitude) ──
+const TRACK_LETTER = { fighter: 'F', helicopter: 'H', uav: 'U' };
 function drawThreats() {
   if (intelHidden() && state.challengeMode === 'defense-challenge') return;
-  const zc = iconZoomComp();
+  const zc = iconZoomComp(), aS = labelScale();
+  const live = isSimActive() || state.scrubTime != null;
   for (const t of state.threats) {
-    const c = CATALOG[t.key];
     if (t.status === 'destroyed') continue;
-    ctx.save();
-    ctx.translate(t.x, t.y); ctx.scale(zc, zc); ctx.translate(-t.x, -t.y);
+    const c = CATALOG[t.key], col = c.color;
+    const dx = t.tx - t.sx, dy = t.ty - t.sy, L = Math.hypot(dx, dy) || 1;
+    const ux = dx / L, uy = dy / L;
+    const flying = t.status === 'inflight';
 
-    const ang = Math.atan2(t.ty - t.sy, t.tx - t.sx);
-
-    // Engine contrail / exhaust trail behind the threat
-    const trailLen = t.key === 'fighter' ? 30 : t.key === 'helicopter' ? 14 : 10;
-    const cdx = Math.cos(ang), cdy = Math.sin(ang);
-    const trailGrad = ctx.createLinearGradient(
-      t.x, t.y,
-      t.x - cdx * trailLen, t.y - cdy * trailLen
-    );
-    trailGrad.addColorStop(0, c.color + 'b0');
-    trailGrad.addColorStop(1, c.color + '00');
-    ctx.beginPath();
-    ctx.moveTo(t.x, t.y);
-    ctx.lineTo(t.x - cdx * trailLen, t.y - cdy * trailLen);
-    ctx.strokeStyle = trailGrad;
-    ctx.lineWidth = t.key === 'fighter' ? 2.5 : 1.8;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-    ctx.lineCap = 'butt';
-
-    // Subtle affiliation glow so the track pops over coverage rings
-    const haloR = t.key === 'fighter' ? 17 : t.key === 'uav' ? 8 : 12;
-    const halo = ctx.createRadialGradient(t.x, t.y, 1, t.x, t.y, haloR);
-    halo.addColorStop(0, c.color + '38');
-    halo.addColorStop(1, c.color + '00');
-    ctx.beginPath(); ctx.arc(t.x, t.y, haloR, 0, Math.PI * 2);
-    ctx.fillStyle = halo; ctx.fill();
-
-    // Aircraft silhouette — top-down, rotated to its heading.
-    // UAV is rendered 30% smaller than the manned platforms to reflect
-    // its true relative footprint.
-    const iconScale = t.key === 'uav' ? 1.96 : 2.8;
-    ctx.save();
-    ctx.translate(t.x, t.y);
-    ctx.rotate(ang);
-    ctx.scale(iconScale, iconScale);
-    ctx.fillStyle = c.color;
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
-    ctx.lineWidth = 0.5;
-    ctx.lineJoin = 'round';
-    if (t.key === 'fighter') drawFighter();
-    else if (t.key === 'helicopter') drawHelo();
-    else drawDrone();
-    ctx.restore();
-
-    // In-flight altitude readout — terrain-following MSL, boxless and
-    // small so it informs without cluttering (like the other modes)
-    if ((isSimActive() || state.scrubTime != null) && t.status === 'inflight') {
-      const altMSL = threatAglOf(t.key) + getTerrainAlt(t.x, t.y);
-      const aS = labelScale();
-      // One decimal km — enough to read the trend without the readout
-      // flickering on every metre of terrain-following.
-      const altTxt = t.label + ' · ' + altMSL.toFixed(1) + 'ק"מ';
-      ctx.font = `bold ${Math.round(8 * aS)}px monospace`;
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(6, 10, 18, 0.85)';
-      ctx.strokeText(altTxt, t.x, t.y + 15 * aS);
-      ctx.fillStyle = c.color;
-      ctx.fillText(altTxt, t.x, t.y + 15 * aS);
-    } else if (t.status === 'reached') {
-      // Impact serial — pinned at the strike point and kept on screen
-      // after the hit so a breach can be matched to its row in the
-      // debrief even once the raid is over.
-      const aS = labelScale();
-      const hitTxt = '✸ ' + t.label;
-      ctx.font = `bold ${Math.round(8.5 * aS)}px monospace`;
-      ctx.textAlign = 'center';
-      const hy = t.y + 15 * aS;
-      const hw = ctx.measureText(hitTxt).width;
-      ctx.fillStyle = 'rgba(40, 6, 10, 0.72)';
-      ctx.fillRect(t.x - hw / 2 - 3, hy - 8 * aS, hw + 6, 10.5 * aS);
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(6, 10, 18, 0.85)';
-      ctx.strokeText(hitTxt, t.x, hy);
-      ctx.fillStyle = '#fca5a5';
-      ctx.fillText(hitTxt, t.x, hy);
+    if (flying) {
+      // Track history: a dot every 2 s of flight, fading out
+      const step = threatSpeedOf(c) * 2;
+      const flown = Math.hypot(t.x - t.sx, t.y - t.sy);
+      ctx.fillStyle = col;
+      for (let k = 1; k <= 5 && live; k++) {
+        if (k * step > flown) break;
+        ctx.globalAlpha = 0.6 - k * 0.1;
+        ctx.beginPath();
+        ctx.arc(t.x - ux * k * step, t.y - uy * k * step, px(1.6), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // Velocity leader: a fixed screen length, longer for faster types
+      const lead = px(({ fighter: 34, helicopter: 24, uav: 20 })[t.key] || 22);
+      ctx.beginPath();
+      ctx.moveTo(t.x + ux * px(10 * zc), t.y + uy * px(10 * zc));
+      ctx.lineTo(t.x + ux * lead, t.y + uy * lead);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = px(1.4);
+      ctx.stroke();
     }
 
+    ctx.save();
+    ctx.translate(t.x, t.y); ctx.scale(zc, zc);
+    const s = t.key === 'fighter' ? 9 : 8;
+    ctx.beginPath();
+    ctx.moveTo(0, -s); ctx.lineTo(s, 0); ctx.lineTo(0, s); ctx.lineTo(-s, 0); ctx.closePath();
+    ctx.fillStyle = flying ? 'rgba(42, 6, 8, 0.88)' : 'rgba(42, 6, 8, 0.6)';
+    ctx.fill();
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = flying ? col : 'rgba(255, 120, 120, 0.7)';
+    ctx.stroke();
+    ctx.font = `700 9px ${TAC.mono}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = flying ? col : 'rgba(255, 160, 160, 0.8)';
+    ctx.fillText(TRACK_LETTER[t.key] || '?', 0, 0.5);
+    ctx.textBaseline = 'alphabetic';
+
+    if (live && flying) {
+      // Data block upper-right with a short leader tick
+      const altMSL = threatAglOf(t.key) + getTerrainAlt(t.x, t.y);
+      ctx.beginPath(); ctx.moveTo(s * 0.7, -s * 0.7); ctx.lineTo(s + 3, -s - 3);
+      ctx.strokeStyle = col + 'aa'; ctx.lineWidth = 1; ctx.stroke();
+      tacText(t.label, s + 5, -s - 4, col, Math.round(9.5 * aS), { align: 'left', bold: true });
+      tacText(`ALT ${altMSL.toFixed(1)}`, s + 5, -s - 4 + 10 * aS, TAC.dim, Math.round(8.5 * aS), { align: 'left' });
+    } else if (t.status === 'reached') {
+      // Impact: struck-through track, serial kept for the debrief
+      ctx.beginPath();
+      ctx.moveTo(-s - 3, -s - 3); ctx.lineTo(s + 3, s + 3);
+      ctx.moveTo(s + 3, -s - 3); ctx.lineTo(-s - 3, s + 3);
+      ctx.strokeStyle = TAC.hostile; ctx.lineWidth = 2; ctx.stroke();
+      tacText('✸ ' + t.label, 0, s + 6 + 9 * aS, '#ffb3b3', Math.round(9 * aS), { bold: true });
+    }
     ctx.restore();
 
-    // Compact identity chip pinned at the LAUNCH POINT (not the moving
-    // aircraft) — keeps the picture readable under massed raids. Serial
-    // stagger fans chips from clustered origins onto 3 rows. Altitude
-    // and full details remain available in the hover/touch tooltip.
-    ctx.save();
-    ctx.translate(t.sx, t.sy); ctx.scale(zc, zc); ctx.translate(-t.sx, -t.sy);
-    const tlS = labelScale();
-    ctx.font = `bold ${Math.round(8.5 * tlS)}px monospace`;
-    ctx.textAlign = 'center';
-    const chipY = t.sy + (14 + (t.serial % 3) * 10) * tlS;
-    const tw = ctx.measureText(t.label).width;
-    ctx.globalAlpha = 0.8;
-    ctx.fillStyle = 'rgba(6, 10, 18, 0.6)';
-    ctx.fillRect(t.sx - tw / 2 - 3, chipY - 8 * tlS, tw + 6, 10.5 * tlS);
-    ctx.fillStyle = c.color;
-    ctx.fillText(t.label, t.sx, chipY);
-    ctx.restore();
+    // Track number at the launch point, so clustered origins stay legible
+    if (!(live && flying && Math.hypot(t.x - t.sx, t.y - t.sy) < 12)) {
+      ctx.save();
+      ctx.translate(t.sx, t.sy); ctx.scale(zc, zc);
+      ctx.globalAlpha = 0.7;
+      tacText(t.label, 0, (16 + (t.serial % 3) * 10) * aS, col, Math.round(8.5 * aS));
+      ctx.restore();
+    }
   }
 }
 
@@ -6122,10 +6041,10 @@ function drawMissiles() {
       m.x, m.y,
       m.x - ux * trailLen, m.y - uy * trailLen
     );
-    tGrad.addColorStop(0,   'rgba(255, 252, 210, 0.95)');
-    tGrad.addColorStop(0.35,'rgba(255, 200, 60,  0.7)');
-    tGrad.addColorStop(0.7, 'rgba(255, 110, 20,  0.35)');
-    tGrad.addColorStop(1,   'rgba(255, 60,  10,  0)');
+    tGrad.addColorStop(0,   'rgba(235, 250, 255, 0.95)');
+    tGrad.addColorStop(0.35,'rgba(140, 215, 255, 0.7)');
+    tGrad.addColorStop(0.7, 'rgba(70, 160, 255, 0.3)');
+    tGrad.addColorStop(1,   'rgba(40, 120, 255, 0)');
     ctx.beginPath();
     ctx.moveTo(m.x, m.y);
     ctx.lineTo(m.x - ux * trailLen, m.y - uy * trailLen);
@@ -6138,8 +6057,8 @@ function drawMissiles() {
     // Bright missile head with halo
     const headGrad = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, 5);
     headGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
-    headGrad.addColorStop(0.45, 'rgba(255, 235, 80, 0.9)');
-    headGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    headGrad.addColorStop(0.45, 'rgba(150, 220, 255, 0.9)');
+    headGrad.addColorStop(1, 'rgba(98, 200, 255, 0)');
     ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, Math.PI * 2);
     ctx.fillStyle = headGrad; ctx.fill();
     ctx.restore();
@@ -6420,105 +6339,97 @@ function drawSoldier(x, y, alpha) {
 }
 
 function drawHUD() {
-  const lines = [];
-
-  if (isSimActive()) {
+  const rows = [];   // [key, value, colour]
+  const diff = { easy: 'EASY', medium: 'MEDIUM', hard: 'HARD', extreme: 'EXTREME' }[state.challengeDifficulty] || '';
+  const mission = state.challengeMode === 'defense-challenge' ? `DEF ${diff}`
+    : state.challengeMode === 'attack-challenge' ? `ATK ${diff}` : 'FREE PLAY';
+  rows.push(['MSN', mission.trim(), state.challengeMode === 'attack-challenge' ? '#ff8a8a' : TAC.ink]);
+  if (WORLD.mode === 'real') rows.push(['AOR', (WORLD.homeName || '').slice(0, 12), TAC.ink]);
+  if (isSimActive() || state.scrubTime != null) {
     const active   = state.threats.filter(t => t.status === 'inflight').length;
     const killed   = state.threats.filter(t => t.status === 'destroyed').length;
     const breached = state.threats.filter(t => t.status === 'reached').length;
-    lines.push({ text: `▶ SIM  ${state.simElapsed.toFixed(1)} s`, color: 'rgba(95, 200, 232, 0.95)' });
-    if (active   > 0) lines.push({ text: `INFLIGHT  ${active}`, color: 'rgba(251, 191, 36, 0.85)' });
-    if (killed   > 0) lines.push({ text: `KILLED    ${killed}`, color: 'rgba(95, 168, 107, 0.9)' });
-    if (breached > 0) lines.push({ text: `BREACHED  ${breached}`, color: 'rgba(220, 60, 60, 0.9)' });
+    rows.push(['T+', `${state.simElapsed.toFixed(1)}s`, TAC.friend]);
+    rows.push(['TRK', String(active), '#ffb020']);
+    rows.push(['KILL', String(killed), '#4ade80']);
+    rows.push(['LEAK', String(breached), breached ? '#ff6b6b' : TAC.dim]);
+  } else {
+    const units = state.defenses.length + state.patrols.length;
+    rows.push(['UNITS', String(units), TAC.ink]);
+    rows.push(['TRK', intelHidden() ? '—' : String(state.threats.length), '#ffb020']);
   }
-  if (state.budget) {
-    lines.push({ text: '◈ DEF CHALLENGE', color: 'rgba(251, 191, 36, 0.8)' });
-  }
-  if (state.attackChallenge) {
-    lines.push({ text: '◉ ATK CHALLENGE', color: 'rgba(220, 60, 60, 0.8)' });
-  }
-  if (intelHidden()) {
-    lines.push({ text: '🕶 NO INTEL', color: 'rgba(216, 180, 254, 0.95)' });
-  }
-
-  if (lines.length === 0) return;
+  if (intelHidden()) rows.push(['INTEL', 'DENIED', '#d8b4fe']);
 
   ctx.save();
-  ctx.font = '11px "Share Tech Mono", ui-monospace, monospace';
-  const lineH = 17, padX = 12, padY = 22;          // padY leaves room for the title bar
-  const titleH = 13;
-  const maxW = lines.reduce((w, l) => Math.max(w, ctx.measureText(l.text).width), 0);
-  const bw = Math.max(maxW + padX * 2, 132);
-  const bh = lines.length * lineH + padY + 10;
+  const mobile = !!window.MOBILE_MODE;
+  const rowH = 15, padX = 10, titleH = 16;
+  const bw = 150, bh = titleH + rows.length * rowH + 10;
   const bx = W - bw - 10;
-  const by = 8;
-  const chamfer = 9;                                // angled corner depth (MFD look)
-
-  // Chamfered panel path — six-sided with the top-right and bottom-left
-  // corners shaved off. Reads as a tactical multifunction display.
-  function chamferedPath() {
-    ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(bx + bw - chamfer, by);
-    ctx.lineTo(bx + bw, by + chamfer);
-    ctx.lineTo(bx + bw, by + bh);
-    ctx.lineTo(bx + chamfer, by + bh);
-    ctx.lineTo(bx, by + bh - chamfer);
-    ctx.closePath();
+  const by = mobile ? 104 : 148;
+  const ch = 8;
+  if (mobile) {
+    // Compact console on phones so it does not cover the theater
+    const k = 0.66;
+    ctx.translate(W - 10, by); ctx.scale(k, k); ctx.translate(-(W - 10), -by);
   }
-
-  // Background fill + frame
-  chamferedPath();
-  ctx.fillStyle = 'rgba(5, 8, 16, 0.9)';
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(bx, by); ctx.lineTo(bx + bw - ch, by); ctx.lineTo(bx + bw, by + ch);
+    ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + ch, by + bh); ctx.lineTo(bx, by + bh - ch);
+    ctx.closePath();
+  };
+  shape();
+  ctx.fillStyle = 'rgba(4, 9, 17, 0.88)';
   ctx.fill();
-  chamferedPath();
-  ctx.strokeStyle = 'rgba(95, 200, 232, 0.42)';
+  ctx.strokeStyle = 'rgba(98, 200, 255, 0.4)';
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.fillStyle = 'rgba(98, 200, 255, 0.1)';
+  ctx.fillRect(bx + 1, by + 1, bw - ch - 1, titleH - 1);
 
-  // Title strip
-  ctx.fillStyle = 'rgba(95, 200, 232, 0.10)';
-  ctx.fillRect(bx + 1, by + 1, bw - chamfer - 1, titleH);
-  ctx.beginPath();
-  ctx.moveTo(bx + 4, by + titleH + 1.5);
-  ctx.lineTo(bx + bw - 4, by + titleH + 1.5);
-  ctx.strokeStyle = 'rgba(95, 200, 232, 0.35)';
-  ctx.stroke();
-
-  // Title text
-  ctx.font = '9px "Share Tech Mono", ui-monospace, monospace';
+  // Title: system tag + live Zulu clock
+  const now = new Date();
+  const zulu = now.toISOString().slice(11, 19) + 'Z';
+  ctx.font = `10px ${TAC.mono}`;
+  ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
-  ctx.fillStyle = 'rgba(95, 200, 232, 0.85)';
-  ctx.fillText('TACSIT // STATUS', bx + 8, by + 10);
-
-  // Status pulse dot on the right of the title bar
-  const pulse = 0.55 + 0.45 * Math.abs(Math.sin(Date.now() * 0.004));
-  ctx.beginPath();
-  ctx.arc(bx + bw - chamfer - 8, by + 6.5, 2.6, 0, Math.PI * 2);
-  ctx.fillStyle = `rgba(95, 200, 232, ${pulse})`;
+  ctx.fillStyle = TAC.friend;
+  ctx.fillText('TACSIT', bx + 8, by + titleH / 2 + 0.5);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = TAC.ink;
+  ctx.fillText(zulu, bx + bw - ch - 6, by + titleH / 2 + 0.5);
+  const blink = Math.floor(Date.now() / 500) % 2 === 0;
+  ctx.beginPath(); ctx.arc(bx + 54, by + titleH / 2, 2.4, 0, Math.PI * 2);
+  ctx.fillStyle = isSimActive() ? (blink ? '#4ade80' : 'rgba(74, 222, 128, 0.25)') : 'rgba(98, 200, 255, 0.6)';
   ctx.fill();
 
-  // Data rows
-  ctx.font = '11px "Share Tech Mono", ui-monospace, monospace';
-  ctx.textAlign = 'right';
-  for (let i = 0; i < lines.length; i++) {
-    ctx.fillStyle = lines[i].color;
-    ctx.fillText(lines[i].text, bx + bw - padX, by + padY + i * lineH + 4);
-  }
-
-  // Inner corner brackets (subtle tactical accent on opposite corners)
-  const brk = 6;
-  ctx.strokeStyle = 'rgba(95, 200, 232, 0.55)';
-  ctx.lineWidth = 1.2;
-  // top-left
-  ctx.beginPath();
-  ctx.moveTo(bx + 1, by + brk + 1); ctx.lineTo(bx + 1, by + 1); ctx.lineTo(bx + brk + 1, by + 1);
-  ctx.stroke();
-  // bottom-right
-  ctx.beginPath();
-  ctx.moveTo(bx + bw - 1, by + bh - brk - 1); ctx.lineTo(bx + bw - 1, by + bh - 1); ctx.lineTo(bx + bw - brk - 1, by + bh - 1);
-  ctx.stroke();
+  // Key / value rows
+  ctx.font = `11px ${TAC.mono}`;
+  rows.forEach(([k, v, col], i) => {
+    const y = by + titleH + 9 + i * rowH;
+    ctx.textAlign = 'left'; ctx.fillStyle = TAC.dim; ctx.fillText(k, bx + padX, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = col; ctx.fillText(v, bx + bw - padX, y);
+  });
+  ctx.textBaseline = 'alphabetic';
   ctx.restore();
+
+  // Cursor readout (desktop): grid position + terrain elevation under the pointer
+  if (!mobile && state.mouseIn && state.mouseX >= 0 && state.mouseX <= 1200 && state.mouseY >= 0 && state.mouseY <= 800) {
+    const elev = Math.round(getTerrainAlt(state.mouseX, state.mouseY) * 1000);
+    const txt = `GRID ${String(Math.round(state.mouseX)).padStart(4, '0')}·${String(Math.round(state.mouseY)).padStart(4, '0')}   ELEV ${elev}m   ZOOM ${Math.round(state.viewport.scale * 100)}%`;
+    ctx.save();
+    ctx.font = `11px ${TAC.mono}`;
+    const tw = ctx.measureText(txt).width;
+    const x = W / 2 - tw / 2 - 10, y = H - 30;
+    ctx.fillStyle = 'rgba(4, 9, 17, 0.82)';
+    ctx.fillRect(x, y, tw + 20, 20);
+    ctx.strokeStyle = 'rgba(98, 200, 255, 0.3)';
+    ctx.strokeRect(x + 0.5, y + 0.5, tw + 19, 19);
+    ctx.fillStyle = TAC.ink;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x + 10, y + 10.5);
+    ctx.restore();
+  }
 }
 
 // =============================================================
@@ -8438,11 +8349,11 @@ function drawPatrolShape(p, now, sp, opts) {
   ctx.arc(fx, fy, R, angU - Math.PI / 2, angU + Math.PI / 2);
   ctx.arc(bx, by, R, angU + Math.PI / 2, angU + 3 * Math.PI / 2);
   ctx.closePath();
-  ctx.fillStyle = c.color + '16';
+  ctx.fillStyle = c.color + '0e';
   ctx.fill();
-  ctx.setLineDash([6, 5]);
-  ctx.strokeStyle = c.color + '80';
-  ctx.lineWidth = 1.2;
+  ctx.setLineDash([px(6), px(5)]);
+  ctx.strokeStyle = c.color + '90';
+  ctx.lineWidth = px(1.2);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -8455,14 +8366,14 @@ function drawPatrolShape(p, now, sp, opts) {
     ctx.moveTo(pos.x, pos.y);
     ctx.arc(pos.x, pos.y, D, h - Math.PI / 3, h + Math.PI / 3);
     ctx.closePath();
-    ctx.fillStyle = c.color + '10';
+    ctx.fillStyle = c.color + '07';
     ctx.fill();
-    ctx.strokeStyle = c.color + '55';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = c.color + '50';
+    ctx.lineWidth = px(1);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(pos.x, pos.y, Du, h - Math.PI / 3, h + Math.PI / 3);
-    ctx.setLineDash([4, 4]);
+    ctx.setLineDash([px(4), px(4)]);
     ctx.strokeStyle = c.color + '90';
     ctx.stroke();
     ctx.setLineDash([]);
@@ -8473,8 +8384,8 @@ function drawPatrolShape(p, now, sp, opts) {
   ctx.arc(fx, fy, r, angU - Math.PI / 2, angU + Math.PI / 2);
   ctx.arc(bx, by, r, angU + Math.PI / 2, angU + 3 * Math.PI / 2);
   ctx.closePath();
-  ctx.strokeStyle = c.color + 'cc';
-  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = c.color + 'dd';
+  ctx.lineWidth = px(1.4);
   ctx.stroke();
 
   // Aircraft + reaction-time ring while a shot is being prepared
@@ -8508,23 +8419,20 @@ function drawPatrolShape(p, now, sp, opts) {
     ctx.restore();
   });
 
-  // Label pill at the patrol centre
-  const txt = opts.preview ? `${aircraftShort(p.key)} · ${fmtAz(p.az)}°`
-    : `${p.label} · ${empty ? 'EMPTY' : `▮ ${sp.ammo}/${c.missiles}`}`;
+  // Data block at the patrol centre: callsign, then the magazine as cells
   ctx.save();
   ctx.translate(p.x, p.y); ctx.scale(zc, zc);
-  ctx.font = `bold ${Math.round(10 * lS)}px ui-monospace, monospace`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(txt).width;
-  const ph = 14 * lS, py = 12 * lS;
-  ctx.fillStyle = empty ? '#6b1e2a' : 'rgba(8, 14, 24, 0.9)';
-  ctx.strokeStyle = empty ? '#fca5a5' : c.color;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(-tw / 2 - 6, py, tw + 12, ph, 7); else ctx.rect(-tw / 2 - 6, py, tw + 12, ph);
-  ctx.fill(); ctx.stroke();
-  ctx.fillStyle = empty ? '#fca5a5' : c.color;
-  ctx.fillText(txt, 0, py + ph / 2);
+  if (opts.preview) {
+    tacText(`${aircraftShort(p.key)} · ${fmtAz(p.az)}°`, 0, 22 * lS, c.color, Math.round(10 * lS), { bold: true });
+  } else {
+    tacText(p.label, 0, 20 * lS, empty ? '#f87171' : c.color, Math.round(10 * lS), { bold: true });
+    const n = c.missiles, cw = 5, gap = 2, y0 = 24 * lS;
+    for (let k = 0; k < n; k++) {
+      ctx.fillStyle = k < sp.ammo ? c.color : 'rgba(120, 140, 160, 0.3)';
+      ctx.fillRect(-(n * cw + (n - 1) * gap) / 2 + k * (cw + gap), y0, cw, 3.5);
+    }
+    if (empty) tacText('EMPTY', 0, y0 + 13 * lS, '#f87171', Math.round(9 * lS), { bold: true });
+  }
   ctx.restore();
 
   // Planning handles: centre (move) and azimuth knob (re-aim)

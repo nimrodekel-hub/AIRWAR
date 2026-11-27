@@ -7,14 +7,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261017d">
+  <link rel="stylesheet" href="styles.css?v=20261017e">
 </head>
 <body>
   <div id="app">
     <aside id="sidebar">
       <header>
         <h1>פיקוד הגנה אווירית</h1>
-        <div class="subtitle">משחק מלחמה: כחול נגד אדום <span class="version-tag">v20261017d</span></div>
+        <div class="subtitle">משחק מלחמה: כחול נגד אדום <span class="version-tag">v20261017e</span></div>
         <button id="open-tutorial" class="instructions-btn">📘 הוראות המשחק</button>
         <button id="open-start" class="newgame-btn">🆕 משחק חדש</button>
         <div class="side-toggle" id="side-toggle">
@@ -151,11 +151,14 @@
         <div class="map-controls-hint">🖱 גלגלת = זום • גרור מפה = הזזה</div>
       </div>
       <div id="legend-overlay">
+        <div class="legend-title">מקרא</div>
+        <div><span class="sym sym-friend"></span>יחידה ידידותית (סוללה / מכ"ם)</div>
+        <div><span class="sym sym-hostile"></span>מסלול עוין (F / H / U)</div>
+        <div><span class="sym sym-asset"></span>יעד אסטרטגי</div>
+        <div><span class="dot engagement"></span>מעטפת יירוט</div>
         <div><span class="dot detection"></span>טווח גילוי מכ"ם</div>
-        <div><span class="dot engagement"></span>טווח יירוט סוללה</div>
-        <div><span class="dot threat-path"></span>נתיב איום</div>
-        <div><span class="dot target"></span>יעד אסטרטגי</div>
-        <div><span class="dot mountain"></span>רכס הר (חוסם LOS)</div>
+        <div><span class="dot threat-path"></span>נתיב מתוכנן</div>
+        <div><span class="dot mountain"></span>פסגה (חוסמת LOS)</div>
       </div>
       <div id="battery-legend" style="display:none">
         <div class="battery-legend-title">סוללות הגנה</div>
@@ -292,7 +295,7 @@
     </div>
   </div>
 
-  <script src="countries/il.js?v=20261017d"></script>
-  <script src="app.js?v=20261017d"></script>
+  <script src="countries/il.js?v=20261017e"></script>
+  <script src="app.js?v=20261017e"></script>
 </body>
 </html>
