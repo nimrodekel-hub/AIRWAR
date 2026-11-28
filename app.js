@@ -1043,7 +1043,7 @@ function terrainAltAnalytic(x, y) {
 // padding on mobile so the default view is legible without forcing the
 // player to pinch-zoom every time.
 function labelScale() {
-  return window.MOBILE_MODE ? 1.7 : 1;
+  return window.MOBILE_MODE ? 1.3 : 1;
 }
 
 // Zoom compensation for icons/labels: past 100% zoom the world-space
@@ -2326,11 +2326,11 @@ function makeBtn(k) {
   const c = CATALOG[k];
   let rangeText;
   if (c.kind === 'battery') {
-    rangeText = `${c.minRange}-${c.maxRange} km • Alt ${c.minAlt}-${c.maxAlt} km<br><span class="pk-badge">PK ${(c.hitRate*100).toFixed(0)}%</span> <span class="rt-badge">RT ${c.reactionTime}s</span> <span class="speed-line">${c.realSpeed}</span>`;
+    rangeText = `<span class="spec-line" dir="ltr">RNG ${c.minRange}-${c.maxRange} km · ALT ${c.minAlt}-${c.maxAlt} km</span><br><span class="pk-badge">PK ${(c.hitRate*100).toFixed(0)}%</span> <span class="rt-badge">RT ${c.reactionTime}s</span> <span class="speed-line">${c.realSpeed}</span>`;
   } else if (c.kind === 'radar') {
-    rangeText = `Detection ${c.detection} km`;
+    rangeText = `<span class="spec-line" dir="ltr">DET ${c.detection} km</span>`;
   } else {
-    rangeText = `Speed ${Math.round(threatSpeedOf(c))} • Altitude ${threatAglOf(k)} km`;
+    rangeText = `<span class="spec-line" dir="ltr">SPD ${Math.round(threatSpeedOf(c))} · ALT ${threatAglOf(k)} km</span>`;
   }
 
   const wrapper = document.createElement('div');
@@ -6365,7 +6365,7 @@ function drawHUD() {
   const rowH = 15, padX = 10, titleH = 16;
   const bw = 150, bh = titleH + rows.length * rowH + 10;
   const bx = W - bw - 10;
-  const by = mobile ? 104 : 148;
+  const by = mobile ? 8 : 148;
   const ch = 8;
   if (mobile) {
     // Compact console on phones so it does not cover the theater
