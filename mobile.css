@@ -837,3 +837,76 @@ body.mobile .worldmode-btn .wm-check { grid-area: check; font-size: 11px; margin
 body.mobile .worldmode-btn:not(.active) .wm-check { display: none; }
 body.mobile .start-modal-header h2 { padding-left: 110px; }
 .sheet-header h1 { white-space: normal; font-size: 12.5px; line-height: 1.15; overflow: visible; }
+
+/* ─── Budget tray: touch-sized chips you can tap or drag onto the map ─── */
+#mobile-budget-pill {
+  bottom: 4px; left: 4px; right: 4px;
+  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  padding: 5px 4px 4px;
+  background: linear-gradient(180deg, rgba(6,11,20,0) 0%, rgba(6,11,20,0.85) 35%);
+  border-radius: 8px;
+}
+.budget-chip {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+  font-size: 11px;
+  padding: 4px 4px 4px 7px;
+  gap: 5px;
+  min-height: 30px;
+  border-radius: 5px;
+  background: rgba(8,14,26,0.95);
+  border-width: 1.5px;
+}
+.budget-chip-count { font-size: 10.5px; padding: 1px 4px; min-width: 24px; }
+.budget-chip:active { transform: scale(0.95); }
+.budget-chip.active { background: rgba(30,60,90,0.95); }
+.budget-hint {
+  flex-basis: 100%;
+  order: -1;
+  text-align: center;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: rgba(150,200,230,0.7);
+  direction: rtl;
+}
+body.mobile #map-container.challenge-active.attack-challenge .budget-hint { display: none; }
+
+.drag-ghost {
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 200;
+  pointer-events: none;
+  width: 0; height: 0;
+}
+.drag-ghost .dg-cross {
+  position: absolute;
+  left: -18px; top: -18px;
+  width: 36px; height: 36px;
+  border: 2px solid var(--c);
+  border-radius: 50%;
+  box-shadow: 0 0 14px var(--c), inset 0 0 8px rgba(0,0,0,0.5);
+  background:
+    linear-gradient(var(--c), var(--c)) center / 2px 14px no-repeat,
+    linear-gradient(var(--c), var(--c)) center / 14px 2px no-repeat,
+    rgba(6,12,22,0.35);
+}
+.drag-ghost .dg-label {
+  position: absolute;
+  left: 22px; top: -30px;
+  font: 700 12px 'Share Tech Mono', monospace;
+  color: var(--c);
+  background: rgba(6,12,22,0.92);
+  border: 1px solid var(--c);
+  border-radius: 4px;
+  padding: 1px 6px;
+  white-space: nowrap;
+}
+.drag-ghost.off-map { opacity: 0.45; }
+.drag-ghost.off-map .dg-cross { border-style: dashed; box-shadow: none; }
