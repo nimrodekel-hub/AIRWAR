@@ -7925,8 +7925,8 @@ function aircraftShort(key) {
 }
 // A tenth of the enemy fighter's speed: the pair holds its station and
 // the patrol reads as a slow orbit
-// Patrol speed is pinned to the un-slowed fighter speed
-function aircraftSpeed() { return threatSpeedOf(CATALOG.fighter) / THREAT_SPEED_FACTOR * 0.1; }
+// Patrol speed follows the (slowed) hostile fighter speed
+function aircraftSpeed() { return threatSpeedOf(CATALOG.fighter) * 0.1; }
 function aircraftTier(key) { return key === 'f16' ? 'a' : 'b'; }
 
 // Compass azimuth (degrees, 0 = north, clockwise) ↔ world unit vector
