@@ -7,8 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261017e">
-  <link rel="stylesheet" href="mobile.css?v=20261017e">
+  <link rel="stylesheet" href="styles.css?v=20261017f">
+  <link rel="stylesheet" href="mobile.css?v=20261017f">
 </head>
 <body class="mobile">
   <div id="app">
@@ -110,7 +110,7 @@
 
       <!-- Sheet header -->
       <header class="sheet-header">
-        <h1>פיקוד הגנה אווירית <span class="sheet-version">v20261017e</span></h1>
+        <h1>פיקוד הגנה אווירית <span class="sheet-version">v20261017f</span></h1>
         <div class="sheet-header-btns">
           <button id="open-tutorial" class="instructions-btn">📘 הוראות</button>
           <button id="open-start"    class="newgame-btn">🆕 חדש</button>
@@ -193,7 +193,16 @@
 
         <!-- Legend hint -->
         <section class="panel">
-          <div class="legend">
+          <h2>מקרא</h2>
+          <div class="sheet-legend">
+            <div><span class="sym sym-friend"></span>יחידה ידידותית (סוללה / מכ"ם)</div>
+            <div><span class="sym sym-hostile"></span>מסלול עוין (F / H / U)</div>
+            <div><span class="sym sym-asset"></span>יעד אסטרטגי</div>
+            <div><span class="dot engagement"></span>מעטפת יירוט</div>
+            <div><span class="dot detection"></span>טווח גילוי מכ"ם</div>
+            <div><span class="dot threat-path"></span>נתיב מתוכנן</div>
+          </div>
+          <div class="legend" style="margin-top:8px">
             <div>👆 לחץ על כפתור ואז על המפה להצבה</div>
             <div>🔄 גרור רכיב כדי להזיז אותו</div>
             <div>🤏 צבט שתי אצבעות לזום</div>
@@ -204,6 +213,7 @@
 
       <!-- Sheet footer: destructive reset button -->
       <div class="sheet-footer">
+        <span class="sheet-version">v20261017f</span>
         <button id="reset" class="danger full-width">↺ אפס הכל</button>
       </div>
 
@@ -245,7 +255,7 @@
   <div id="start-modal" class="modal">
     <div class="modal-content start-content">
       <div class="modal-header start-modal-header">
-        <span class="start-modal-version">v20261017e</span>
+        <span class="start-modal-version">v20261017f</span>
         <h2>🎯 ברוך הבא לסימולטור הגנה אווירית</h2>
         <button id="start-close" aria-label="סגור">×</button>
       </div>
@@ -353,8 +363,8 @@
 
   <!-- Force mobile mode before app.js initialises -->
   <script>window.MOBILE_MODE = true;</script>
-  <script src="countries/il.js?v=20261017e"></script>
-  <script src="app.js?v=20261017e"></script>
+  <script src="countries/il.js?v=20261017f"></script>
+  <script src="app.js?v=20261017f"></script>
   <script>
     // Wire up the sheet close button (app.js only wires #mobile-menu-toggle and #mobile-backdrop)
     document.getElementById('sheet-close').addEventListener('click', function () {
