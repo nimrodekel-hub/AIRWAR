@@ -5807,7 +5807,9 @@ function drawThreatPaths() {
 // ── Hostile air tracks: diamond frame + type letter, velocity leader,
 // track history and a data block (track number / altitude) ──
 const TRACK_LETTER = { fighter: 'F', helicopter: 'H', uav: 'U' };
+let _labelRects = [];
 function drawThreats() {
+  _labelRects = [];
   if (intelHidden() && state.challengeMode === 'defense-challenge') return;
   const zc = iconZoomComp(), aS = labelScale();
   const live = isSimActive() || state.scrubTime != null;
@@ -5858,12 +5860,32 @@ function drawThreats() {
     ctx.textBaseline = 'alphabetic';
 
     if (live && flying) {
-      // Data block upper-right with a short leader tick
+      // Data block with label declutter: try the four quadrants around the
+      // symbol and take the first one that does not overlap a block already
+      // drawn this frame; if all four collide, the block is suppressed (the
+      // diamond stays, and the tooltip still identifies the track).
       const altMSL = threatAglOf(t.key) + getTerrainAlt(t.x, t.y);
-      ctx.beginPath(); ctx.moveTo(s * 0.7, -s * 0.7); ctx.lineTo(s + 3, -s - 3);
-      ctx.strokeStyle = col + 'aa'; ctx.lineWidth = 1; ctx.stroke();
-      tacText(t.label, s + 5, -s - 4, col, Math.round(9.5 * aS), { align: 'left', bold: true });
-      tacText(`ALT ${altMSL.toFixed(1)}`, s + 5, -s - 4 + 10 * aS, TAC.dim, Math.round(8.5 * aS), { align: 'left' });
+      const k = zc * state.viewport.scale;                 // local → screen px
+      const bw = (t.label.length * 6.2 + 4) * aS, bh = 21 * aS;
+      const scx = t.x * state.viewport.scale + state.viewport.offsetX;
+      const scy = t.y * state.viewport.scale + state.viewport.offsetY;
+      const quads = [[1, -1], [1, 1], [-1, -1], [-1, 1]];
+      let q = null;
+      for (const [qx, qy] of quads) {
+        const x0 = qx > 0 ? s + 4 : -s - 4 - bw, y0 = qy < 0 ? -s - 4 - bh * 0.36 : s + 2;
+        const r = { x: scx + x0 * k, y: scy + y0 * k, w: bw * k, h: bh * k };
+        if (!_labelRects.some(o => r.x < o.x + o.w && o.x < r.x + r.w && r.y < o.y + o.h && o.y < r.y + r.h)) {
+          q = { qx, qy, x0, y0 }; _labelRects.push(r); break;
+        }
+      }
+      if (q) {
+        const tx = q.qx > 0 ? s + 5 : -s - 5, al = q.qx > 0 ? 'left' : 'right';
+        const ty = q.y0 + 9.5 * aS * 0.8;
+        ctx.beginPath(); ctx.moveTo(q.qx * s * 0.7, q.qy * s * 0.7); ctx.lineTo(q.qx * (s + 3), q.qy * (s + 3));
+        ctx.strokeStyle = col + 'aa'; ctx.lineWidth = 1; ctx.stroke();
+        tacText(t.label, tx, ty, col, Math.round(9.5 * aS), { align: al, bold: true });
+        tacText(`ALT ${altMSL.toFixed(1)}`, tx, ty + 10 * aS, TAC.dim, Math.round(8.5 * aS), { align: al });
+      }
     } else if (t.status === 'reached') {
       // Impact: struck-through track, serial kept for the debrief
       ctx.beginPath();
@@ -5874,8 +5896,9 @@ function drawThreats() {
     }
     ctx.restore();
 
-    // Track number at the launch point, so clustered origins stay legible
-    if (!(live && flying && Math.hypot(t.x - t.sx, t.y - t.sy) < 12)) {
+    // Track number at the launch point during planning; once live the
+    // data block carries it, so the origin stays clean
+    if (!live) {
       ctx.save();
       ctx.translate(t.sx, t.sy); ctx.scale(zc, zc);
       ctx.globalAlpha = 0.7;
@@ -8717,6 +8740,7 @@ function renderMobileBudgetPill() {
   }
 
   pill.style.display = '';
+  initBudgetDrag(pill);
   pill.innerHTML = items.map(it => {
     const c = CATALOG[it.key];
     const depleted = it.remain <= 0;
@@ -8725,6 +8749,102 @@ function renderMobileBudgetPill() {
          + `<span class="budget-chip-name">${it.name || c.short}</span>`
          + `<span class="budget-chip-count">${Math.max(0, it.remain)}/${it.max}</span>`
          + `</div>`;
-  }).join('');
+  }).join('') + '<div class="budget-hint">גרור למפה ↑</div>';
+}
+
+// Drag-and-drop deployment straight from the budget tray: press a chip,
+// drag it onto the map and release. The drop point sits a little above
+// the finger (marked by a crosshair ghost) so the finger never hides it.
+// A plain tap on a chip still selects it for tap-to-place.
+const DRAG_LIFT = 46;
+function initBudgetDrag(pill) {
+  if (pill._dragBound) return;
+  pill._dragBound = true;
+  let drag = null;
+
+  const ghostAt = (x, y) => {
+    if (!drag.ghost) {
+      const c = CATALOG[drag.key];
+      const g = document.createElement('div');
+      g.className = 'drag-ghost';
+      g.style.setProperty('--c', c.color);
+      g.innerHTML = `<div class="dg-cross"></div><div class="dg-label">${c.kind === 'aircraft' ? aircraftShort(drag.key) : c.short}</div>`;
+      document.body.appendChild(g);
+      drag.ghost = g;
+    }
+    drag.ghost.style.transform = `translate(${x}px, ${y - DRAG_LIFT}px)`;
+    const r = canvas.getBoundingClientRect();
+    const overMap = y - DRAG_LIFT < r.bottom - 8 && !pill.contains(document.elementFromPoint(x, y));
+    drag.ghost.classList.toggle('off-map', !overMap);
+    return overMap;
+  };
+
+  const finish = () => {
+    if (drag && drag.ghost) drag.ghost.remove();
+    drag = null;
+  };
+
+  pill.addEventListener('pointerdown', ev => {
+    const chip = ev.target.closest('.budget-chip');
+    if (!chip || isSimActive()) return;
+    ev.preventDefault();
+    drag = { key: chip.dataset.key, sx: ev.clientX, sy: ev.clientY, moving: false, ghost: null, depleted: chip.classList.contains('depleted') };
+    try { pill.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+
+  pill.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    ev.preventDefault();
+    if (!drag.moving) {
+      if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 8) return;
+      if (drag.depleted) { flashStatus(`⚠ לא נותרו ${CATALOG[drag.key].name} בתקציב`); finish(); return; }
+      drag.moving = true;
+      selectPlace(drag.key);
+      if (state.mode !== 'placing' || state.placeKey !== drag.key) { finish(); return; }
+      renderMobileBudgetPill();
+    }
+    if (ghostAt(ev.clientX, ev.clientY)) {
+      const p = getPos({ clientX: ev.clientX, clientY: ev.clientY - DRAG_LIFT });
+      state.mouseX = p.x; state.mouseY = p.y; state.mouseIn = true;
+    }
+  });
+
+  const onUp = ev => {
+    if (!drag) return;
+    const d = drag;
+    if (!d.moving) {          // plain tap: select for tap-to-place
+      finish();
+      if (!d.depleted) { selectPlace(d.key); renderMobileBudgetPill(); }
+      else flashStatus(`⚠ לא נותרו ${CATALOG[d.key].name} בתקציב`);
+      return;
+    }
+    const overMap = ghostAt(ev.clientX, ev.clientY);
+    finish();
+    if (ev.type === 'pointercancel' || !overMap) { setStatus('ההצבה בוטלה - גרור אל תוך המפה'); return; }
+    const pt = { clientX: ev.clientX, clientY: ev.clientY - DRAG_LIFT };
+    const c = CATALOG[d.key];
+    if (c.kind === 'aircraft') {
+      const p = getPos(pt);
+      if (!isValidPatrolPoint(p.x, p.y)) {
+        flashStatus('⚠ נקודת הפטרול חייבת להיות מעל שטח המדינה או מעל הים שלה');
+        return;
+      }
+      placePatrol(p.x, p.y, defaultPatrolAz(p.x, p.y));
+      setStatus(`${aircraftShort(d.key)} בפטרול - גרור את הידית בקצה כדי לשנות כיוון`);
+    } else {
+      state.drag = null; state._suppressNextClick = false;
+      onCanvasClick(pt);
+    }
+    // A drop is a complete action: leave placing mode (unless the attack
+    // flow now waits for a target tap)
+    if (!(state.attackChallenge && state.placeStep === 'target')) {
+      state.mode = 'idle'; state.placeKey = null; state.placeBase = null; state.placeStep = null;
+      refreshButtonStates();
+    }
+    renderMobileBudgetPill();
+    updateStepGuide();
+  };
+  pill.addEventListener('pointerup', onUp);
+  pill.addEventListener('pointercancel', onUp);
 }
 
