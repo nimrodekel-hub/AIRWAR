@@ -1077,7 +1077,10 @@ function threatAglOf(key) {
 // intercept window. Interceptor speeds are NOT reduced — the improved
 // missile/threat speed ratio is the point. Real mode keeps its own
 // uniform 0.3 kinematics scale (threats + interceptors alike).
-function threatSpeedOf(tc) { return tc.speed * (WORLD.mode === 'real' ? kinScale() : 0.7); }
+// Hostile tracks fly at 70% of their nominal game speed (tuned so the
+// defenses have time to engage)
+const THREAT_SPEED_FACTOR = 0.7;
+function threatSpeedOf(tc) { return tc.speed * THREAT_SPEED_FACTOR * (WORLD.mode === 'real' ? kinScale() : 0.7); }
 function interceptorSpeedOf(c) { return c.missileSpeed * kinScale(); }
 
 // Bilinear lookup into the baked grid (falls back to analytic pre-bake)
@@ -7922,7 +7925,8 @@ function aircraftShort(key) {
 }
 // A tenth of the enemy fighter's speed: the pair holds its station and
 // the patrol reads as a slow orbit
-function aircraftSpeed() { return threatSpeedOf(CATALOG.fighter) * 0.1; }
+// Patrol speed is pinned to the un-slowed fighter speed
+function aircraftSpeed() { return threatSpeedOf(CATALOG.fighter) / THREAT_SPEED_FACTOR * 0.1; }
 function aircraftTier(key) { return key === 'f16' ? 'a' : 'b'; }
 
 // Compass azimuth (degrees, 0 = north, clockwise) ↔ world unit vector
